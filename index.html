@@ -23,7 +23,6 @@
         <a class="nav-link" href="#films">Films</a>
         <a class="nav-link" href="#india">Indian cinema</a>
         <a class="nav-link" href="#watchlist">My watchlist <span class="watchlist-count" id="watchlist-count">0</span></a>
-        <button class="nav-link mobile-settings-link" type="button" data-action="settings">Data settings</button>
       </nav>
       <div class="header-tools">
         <label class="search-field" for="search-input">
@@ -31,10 +30,7 @@
           <input id="search-input" type="search" placeholder="Find a film" autocomplete="off" aria-label="Search film title, year, genre, language, or country">
           <kbd>/</kbd>
         </label>
-        <button class="icon-button settings-button" type="button" data-action="settings" aria-label="Open TMDB settings" title="Data settings">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.01-6.01-1.42 1.42M7.91 16.09l-1.42 1.42m11.02 0-1.42-1.42M7.91 7.91 6.49 6.49" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/></svg>
-        </button>
-        <button class="icon-button mobile-menu-button" type="button" data-action="menu" aria-label="Open navigation" aria-expanded="false">
+        <button class="icon-button mobile-menu-button" type="button" data-action="menu" aria-label="Open navigation" aria-controls="main-nav" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -58,7 +54,7 @@
           </div>
           <div class="hero-foot">
             <p>Discover. Explore. Experience cinema.</p>
-            <span id="hero-source">An editorial selection · Sample catalogue</span>
+            <span id="hero-source">An editorial selection</span>
           </div>
         </div>
       </section>
@@ -78,11 +74,11 @@
         <div class="section-heading shelf-heading">
           <div><p class="section-index" id="weekly-kicker">A FEW FILMS TO BEGIN WITH</p><h2 id="weekly-title">A good place to <em>start.</em></h2></div>
           <div class="shelf-controls">
-            <div class="feed-select" role="group" aria-label="Live TMDB film list">
-              <button type="button" data-feed="trending" title="Requires a TMDB API key">This week</button>
-              <button type="button" data-feed="popular" title="Requires a TMDB API key">Popular</button>
+            <div class="feed-select" role="group" aria-label="TMDB film list">
+              <button type="button" data-feed="trending" aria-pressed="true">This week</button>
+              <button type="button" data-feed="popular" aria-pressed="false">Popular</button>
             </div>
-            <p class="section-deck" id="weekly-description">A considered selection from the CineScope sample catalogue.</p>
+            <p class="section-deck" id="weekly-description">A considered selection from the CineScope catalogue.</p>
             <button class="shelf-arrow" type="button" data-scroll="weekly-rail" aria-label="Scroll featured film selections"><span aria-hidden="true">→</span></button>
           </div>
         </div>
@@ -93,7 +89,6 @@
         <div class="section-heading">
           <div><p class="section-index">A GOOD PLACE TO BEGIN <span>02 — 06</span></p><h2>Start with a <em>feeling.</em></h2></div>
           <p class="section-deck">Three distinct entry points into the CineScope catalogue, chosen for their craft and point of view.</p>
-          <p class="section-deck">A few different ways into the collection.</p>
         </div>
         <div class="editorial-grid" id="editorial-grid"></div>
       </section>
@@ -129,7 +124,7 @@
           <h2>For the films<br>you <em>take home.</em></h2>
           <p>Some stories ask for a second look. These selections reward a little patience, curiosity, or an open mind.</p>
         </div>
-        <div class="quiet-rail" id="underseen-rail"></div>
+        <div class="quiet-rail" id="underseen-rail" aria-label="Underseen film selections"></div>
       </section>
 
       <section class="genre-section content-width" id="genres">
@@ -138,12 +133,12 @@
           <p class="section-deck">A genre can be a good place to start.</p>
         </div>
         <div class="genre-index">
-          <button type="button" data-genre="Drama"><span>01</span> Drama <span class="genre-arrow">↗</span></button>
-          <button type="button" data-genre="Thriller"><span>02</span> Thriller <span class="genre-arrow">↗</span></button>
-          <button type="button" data-genre="Science Fiction"><span>03</span> Science fiction <span class="genre-arrow">↗</span></button>
-          <button type="button" data-genre="Comedy"><span>04</span> Comedy <span class="genre-arrow">↗</span></button>
-          <button type="button" data-genre="Animation"><span>05</span> Animation <span class="genre-arrow">↗</span></button>
-          <button type="button" data-genre="Mystery"><span>06</span> Mystery <span class="genre-arrow">↗</span></button>
+          <button type="button" data-genre="Drama"><span>01</span> Drama <span class="genre-arrow" aria-hidden="true">↗</span></button>
+          <button type="button" data-genre="Thriller"><span>02</span> Thriller <span class="genre-arrow" aria-hidden="true">↗</span></button>
+          <button type="button" data-genre="Science Fiction"><span>03</span> Science fiction <span class="genre-arrow" aria-hidden="true">↗</span></button>
+          <button type="button" data-genre="Comedy"><span>04</span> Comedy <span class="genre-arrow" aria-hidden="true">↗</span></button>
+          <button type="button" data-genre="Animation"><span>05</span> Animation <span class="genre-arrow" aria-hidden="true">↗</span></button>
+          <button type="button" data-genre="Mystery"><span>06</span> Mystery <span class="genre-arrow" aria-hidden="true">↗</span></button>
         </div>
       </section>
 
@@ -161,7 +156,7 @@
             <label for="language-filter">Language</label>
             <select id="language-filter">
               <option value="all">All languages</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Malayalam</option><option>Kannada</option>
-              <option>Korean</option><option>French</option><option>Spanish</option><option>Italian</option>
+              <option>Korean</option><option>French</option><option>Spanish</option><option>Italian</option><option>Japanese</option><option>German</option>
             </select>
           </div>
           <div class="filter-group">
@@ -192,8 +187,8 @@
 
       <section class="trust-note">
         <div class="content-width trust-inner">
-          <span class="trust-mark">C.</span>
-          <div><p class="section-index">A SMALL NOTE ON TRUST</p><p>Our selections are editorial, not a popularity contest. Sample mode uses a hand-curated catalogue; TMDB scores and live trends appear only when you connect your own API key. Missing details stay missing.</p></div>
+          <span class="trust-mark" aria-hidden="true">C.</span>
+          <div><p class="section-index">A SMALL NOTE ON TRUST</p><p>Our selections are editorial, not a popularity contest. Live TMDB metadata and weekly trends supplement our hand-curated catalogue. Missing details stay missing.</p></div>
         </div>
       </section>
     </main>
@@ -213,7 +208,7 @@
           <p class="detail-kicker">FILM NOTES</p>
           <h2 id="detail-title"></h2>
           <p class="detail-original" id="detail-original" hidden></p>
-          <div class="detail-facts" id="detail-facts"></div>
+          <dl class="detail-facts" id="detail-facts"></dl>
           <p class="detail-genres" id="detail-genres"></p>
           <p class="detail-overview" id="detail-overview"></p>
           <p class="detail-score" id="detail-score" hidden></p>
@@ -222,7 +217,7 @@
           <div class="detail-actions">
             <a class="button button-light" id="detail-trailer" href="#" target="_blank" rel="noopener noreferrer" hidden>Official trailer <span aria-hidden="true">↗</span></a>
             <button class="button button-outline" id="detail-watchlist" type="button"></button>
-            <a class="detail-source" id="detail-source" href="#" target="_blank" rel="noopener noreferrer">TMDB record ↗</a>
+            <a class="detail-source" id="detail-source" href="#" target="_blank" rel="noopener noreferrer" hidden>TMDB record <span aria-hidden="true">↗</span></a>
           </div>
           <div class="similar-films" id="similar-films" hidden><h3>If this stayed with you</h3><div id="similar-list"></div></div>
         </div>
@@ -230,19 +225,6 @@
       <p class="detail-loading" id="detail-loading" hidden>Checking TMDB for verified details…</p>
     </dialog>
 
-    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
-      <button class="dialog-close" type="button" data-action="close-dialog" aria-label="Close settings">×</button>
-      <p class="section-index">OPTIONAL LIVE DATA</p>
-      <h2 id="settings-title">Connect <em>TMDB.</em></h2>
-      <p>Sample mode works without an API key. Connect TMDB to see live weekly trends, database scores, and expanded movie details.</p>
-      <form id="settings-form">
-        <label for="api-key-input">TMDB API key (optional)</label>
-        <input id="api-key-input" type="password" autocomplete="off" placeholder="Paste your API key">
-        <small>Your key is stored in this browser and sent directly to TMDB. Avoid saving it on shared devices.</small>
-        <div class="settings-actions"><button class="button button-light" type="submit">Connect</button><button class="button button-outline" type="button" data-action="sample-mode">Use sample catalogue</button></div>
-      </form>
-      <p class="settings-credit">Movie metadata and artwork are provided by TMDB. This product is not endorsed or certified by TMDB.</p>
-    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
