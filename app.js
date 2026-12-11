@@ -174,13 +174,49 @@ const sampleMovies = [
     shelves: ["international"], similar: [1184918, 354912],
   },
   {
+    id: 496243, title: "Parasite", originalTitle: "기생충", year: 2019, runtime: 133,
+    genres: ["Comedy", "Thriller", "Drama"], language: "Korean", countries: ["South Korea"], origin: "International",
+    posterPath: "igICOruFgiqdY1HXwTNRuXJute.jpg",
+    overview: "A struggling family gradually becomes entangled in the household and routines of a wealthy family in Seoul.",
+    director: "Bong Joon Ho", cast: ["Song Kang-ho", "Lee Sun-kyun", "Cho Yeo-jeong"],
+    editorialNote: "A precise social thriller that shifts tone without losing sight of its characters.",
+    shelves: ["international", "editors"], similar: [546554, 419430],
+  },
+  {
+    id: 194, title: "Amélie", originalTitle: "Le Fabuleux Destin d'Amélie Poulain", year: 2001, runtime: 122,
+    genres: ["Comedy", "Romance"], language: "French", countries: ["France"], origin: "International",
+    posterPath: "nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg",
+    overview: "A shy café worker in Paris begins quietly improving the lives of people around her while searching for a connection of her own.",
+    director: "Jean-Pierre Jeunet", cast: ["Audrey Tautou", "Mathieu Kassovitz", "Rufus"],
+    editorialNote: "A playful Paris-set character study, told through small gestures and carefully composed details.",
+    shelves: ["international", "underseen"], similar: [313369, 666277],
+  },
+  {
+    id: 1417, title: "Pan's Labyrinth", originalTitle: "El laberinto del fauno", year: 2006, runtime: 118,
+    genres: ["Fantasy", "Drama", "War"], language: "Spanish", countries: ["Spain", "Mexico"], origin: "International",
+    posterPath: "khBQ6nN5FLfg9XgPXIZDkABJjqo.jpg",
+    overview: "In postwar Spain, a young girl discovers a labyrinth and a series of tests that complicate the harsh reality around her.",
+    director: "Guillermo del Toro", cast: ["Ivana Baquero", "Sergi López", "Maribel Verdú"],
+    editorialNote: "A dark fable whose imagined world never softens the historical one around it.",
+    shelves: ["international", "underseen"], similar: [538858, 693134],
+  },
+  {
+    id: 11216, title: "Cinema Paradiso", originalTitle: "Nuovo Cinema Paradiso", year: 1988, runtime: 123,
+    genres: ["Drama", "Romance"], language: "Italian", countries: ["Italy"], origin: "International",
+    posterPath: "gMNPJmXEEG5OxeRDEudY6oXa5Xm.jpg",
+    overview: "A filmmaker looks back on his childhood friendship with a cinema projectionist and the theatre that introduced him to movies.",
+    director: "Giuseppe Tornatore", cast: ["Philippe Noiret", "Jacques Perrin", "Salvatore Cascio"],
+    editorialNote: "A personal remembrance of moviegoing, friendship, and the places that make both possible.",
+    shelves: ["international", "editors", "underseen"], similar: [666277, 120467],
+  },
+  {
     id: 20453, title: "3 Idiots", originalTitle: "3 Idiots", year: 2009, runtime: 171,
     genres: ["Drama", "Comedy"], language: "Hindi", countries: ["India"], origin: "India",
     posterPath: "gmSRHU1Wtiatj8KoyVt8rT9ockx.jpg",
     overview: "Three engineering students negotiate friendship, family expectations, and a rigid academic culture.",
     director: "Rajkumar Hirani", cast: ["Aamir Khan", "R. Madhavan", "Sharman Joshi"],
     editorialNote: "A campus comedy with a warm-hearted critique of measuring young lives by achievement alone.",
-    shelves: ["india", "starting"], similar: [538858, 575351],
+    shelves: ["india"], similar: [538858, 575351],
   },
   {
     id: 538858, title: "Tumbbad", originalTitle: "तुम्बाड", year: 2018, runtime: 113,
@@ -207,7 +243,7 @@ const sampleMovies = [
     overview: "A fictional story follows two revolutionaries whose paths cross in a friendship tested by an impossible choice.",
     director: "S. S. Rajamouli", cast: ["N. T. Rama Rao Jr.", "Ram Charan", "Alia Bhatt"],
     editorialNote: "An exuberant historical fantasy, staged with a scale and rhythm all its own.",
-    shelves: ["india", "starting"], similar: [587030, 361743],
+    shelves: ["india"], similar: [587030, 361743],
   },
   {
     id: 575351, title: "Kumbalangi Nights", originalTitle: "കുമ്പളങ്ങി നൈറ്റ്‌സ്", year: 2019, runtime: 135,
@@ -229,18 +265,13 @@ const sampleMovies = [
   },
 ];
 
-const genres = [
-  "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Family",
-  "Fantasy", "History", "Horror", "Mystery", "Romance", "Science Fiction", "Thriller",
-];
-
 const state = {
   movies: [...sampleMovies],
   trendingMovies: sampleMovies.filter((movie) => movie.shelves.includes("starting")),
   featuredMovie: sampleMovies[0],
   mode: "sample",
   feed: "trending",
-  view: "library",
+  trendingIsLive: false,
   filters: { query: "", region: "all", language: "all", genre: "all" },
   watchlist: loadStoredArray(STORAGE_KEYS.watchlist),
   watchlistMovies: loadStoredObject(STORAGE_KEYS.watchlistMovies),
@@ -346,7 +377,7 @@ function getVisibleMovies(list = state.movies) {
       movie.language, movie.countries?.join(" "), movie.overview,
     ].join(" ").toLocaleLowerCase();
     return (!needle || searchText.includes(needle))
-      && (region === "all" || (region === "india" ? movie.origin === "India" : movie.origin !== "India"))
+      && (region === "all" || (region === "india" ? movie.origin === "India" : movie.origin === "International"))
       && (language === "all" || movie.language === language)
       && (genre === "all" || movie.genres?.includes(genre));
   });
@@ -365,11 +396,12 @@ function ratingMarkup(movie) {
 function cardMarkup(movie, variant = "poster") {
   const poster = moviePoster(movie);
   const saved = isSaved(movie);
+  const fallback = `<span class="artwork-fallback">${escapeHTML(movie.title)}</span>`;
   if (variant === "editorial") {
     return `
       <article class="editorial-card" data-movie-id="${escapeHTML(movie.id)}" tabindex="0" aria-label="Open ${escapeHTML(movie.title)} details">
         <div class="editorial-image">
-          ${poster ? `<img src="${escapeHTML(movieBackdrop(movie))}" alt="" loading="lazy" data-artwork>` : `<span class="artwork-fallback">${escapeHTML(movie.title)}</span>`}
+          ${fallback}${poster ? `<img src="${escapeHTML(movieBackdrop(movie))}" alt="" loading="lazy" data-artwork>` : ""}
           <button class="save-button${saved ? " is-saved" : ""}" type="button" data-watchlist-id="${escapeHTML(movie.id)}" aria-label="${saved ? "Remove from" : "Add to"} watchlist: ${escapeHTML(movie.title)}" aria-pressed="${saved}">${saved ? "−" : "+"}</button>
         </div>
         <div class="editorial-card-copy"><p class="card-overline">${escapeHTML(movie.language || movie.origin || "CINESCOPE PICK")}</p><h3>${escapeHTML(movie.title)}</h3><p>${escapeHTML(movie.editorialNote || movie.overview || "")}</p><span>${escapeHTML(movie.year || "")} <span aria-hidden="true">·</span> ${escapeHTML((movie.genres || []).slice(0, 2).join(" / "))}</span></div>
@@ -378,7 +410,7 @@ function cardMarkup(movie, variant = "poster") {
   return `
     <article class="film-card" data-movie-id="${escapeHTML(movie.id)}" tabindex="0" aria-label="Open ${escapeHTML(movie.title)} details">
       <div class="film-poster">
-        ${poster ? `<img src="${escapeHTML(poster)}" alt="Poster artwork for ${escapeHTML(movie.title)}" loading="lazy" data-artwork>` : `<span class="artwork-fallback">${escapeHTML(movie.title)}</span>`}
+        ${fallback}${poster ? `<img src="${escapeHTML(poster)}" alt="Poster artwork for ${escapeHTML(movie.title)}" loading="lazy" data-artwork>` : ""}
         <button class="save-button${saved ? " is-saved" : ""}" type="button" data-watchlist-id="${escapeHTML(movie.id)}" aria-label="${saved ? "Remove from" : "Add to"} watchlist: ${escapeHTML(movie.title)}" aria-pressed="${saved}">${saved ? "−" : "+"}</button>
         <div class="poster-hover"><span>${escapeHTML(movie.editorialNote || movie.overview || "")}</span><span class="hover-action">Read film notes ↗</span></div>
         ${ratingMarkup(movie)}
@@ -406,13 +438,17 @@ function renderHero() {
     ratingMarkup(movie),
   ].filter(Boolean).join("");
   ui.heroDescription.textContent = movie.editorialNote || movie.overview || "A film selected by CineScope.";
-  ui.heroMode.textContent = state.mode === "live"
-    ? `TMDB · LIVE ${state.feed === "popular" ? "POPULAR" : "WEEKLY"} LIST`
+  const liveFeature = Boolean(movie.isLive);
+  ui.heroMode.textContent = liveFeature
+    ? (state.filters.query && !state.trendingIsLive
+      ? "TMDB · SEARCH RESULT"
+      : `TMDB · LIVE ${state.feed === "popular" ? "POPULAR" : "WEEKLY"} LIST`)
     : "CINESCOPE PICK · SAMPLE CATALOGUE";
-  ui.heroSource.textContent = state.mode === "live"
-    ? `Live ${state.feed === "popular" ? "popular" : "weekly"} selection · TMDB`
+  ui.heroSource.textContent = liveFeature
+    ? (state.filters.query && !state.trendingIsLive
+      ? "Live search selection · TMDB"
+      : `Live ${state.feed === "popular" ? "popular" : "weekly"} selection · TMDB`)
     : "Editorial selection · No live scores in sample mode";
-  ui.heroWatchlist.dataset.movieId = movie.id;
   ui.heroWatchlist.textContent = isSaved(movie) ? "Remove from watchlist" : "Add to watchlist";
 }
 
@@ -425,7 +461,7 @@ function renderEditorialSections() {
 }
 
 function renderWeeklyShelf() {
-  const liveFeed = state.mode === "live" && !state.filters.query;
+  const liveFeed = state.trendingIsLive;
   const feedLabel = state.feed === "popular" ? "POPULAR FILMS · TMDB" : "TRENDING THIS WEEK · TMDB";
   document.querySelector("#weekly-kicker").textContent = liveFeed ? feedLabel : "CINESCOPE EDITORIAL SELECTION";
   document.querySelector("#weekly-title").innerHTML = liveFeed
@@ -628,7 +664,9 @@ async function fetchMovieDetails(movie) {
       cast: (credits.cast || []).slice(0, 6).map((person) => person.name),
       officialTrailerUrl: trailer ? `https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}` : "",
       sourceUrl: tmdbMovieUrl(details.id),
-      origin: details.production_countries?.some((country) => country.iso_3166_1 === "IN") ? "India" : "International",
+      origin: details.production_countries?.length
+        ? (details.production_countries.some((country) => country.iso_3166_1 === "IN") ? "India" : "International")
+        : "",
       isLive: true,
     };
     if (state.watchlist.includes(String(movie.id))) {
@@ -691,12 +729,13 @@ function countryName(code) {
   const countryNames = {
     US: "United States", IN: "India", GB: "United Kingdom", KR: "South Korea",
     CA: "Canada", AU: "Australia", JP: "Japan", FR: "France", DE: "Germany",
+    ES: "Spain", IT: "Italy", MX: "Mexico",
   };
   return countryNames[code] || "";
 }
 
 async function fetchMovies(query = "") {
-  if (!state.apiKey) return;
+  if (!state.apiKey) return false;
   const requestId = ++state.requestId;
   ui.libraryMode.textContent = query ? "Searching TMDB…" : "Loading TMDB weekly list…";
   const path = query
@@ -722,17 +761,24 @@ async function fetchMovies(query = "") {
     state.mode = "live";
     if (!query) {
       state.trendingMovies = liveMovies;
+      state.trendingIsLive = true;
       if (liveMovies.length) state.featuredMovie = liveMovies.find((movie) => movie.backdropPath) || liveMovies[0];
+    } else if (!state.trendingIsLive && liveMovies.length) {
+      state.featuredMovie = liveMovies[0];
     }
     render();
+    return true;
   } catch (error) {
-    if (requestId !== state.requestId) return;
+    if (requestId !== state.requestId) return false;
     console.error("Unable to load the TMDB movie list:", error);
     state.movies = [...sampleMovies];
+    state.trendingMovies = sampleMovies.filter((movie) => movie.shelves.includes("starting"));
     state.featuredMovie = sampleMovies[0];
     state.mode = "sample";
+    state.trendingIsLive = false;
     render();
     showToast(`${error.message} Returning to the sample catalogue.`);
+    return false;
   }
 }
 
@@ -800,6 +846,8 @@ document.addEventListener("click", (event) => {
       return;
     }
     state.feed = feedButton.dataset.feed;
+    state.filters.query = "";
+    ui.query.value = "";
     fetchMovies();
     return;
   }
@@ -808,16 +856,20 @@ document.addEventListener("click", (event) => {
   if (action === "hero-details") openDetails(state.featuredMovie);
   if (action === "hero-watchlist") toggleWatchlist(state.featuredMovie?.id);
   if (action === "settings") {
+    closeMobileNav();
     document.querySelector("#api-key-input").value = state.apiKey;
     ui.settings.showModal();
   }
   if (action === "close-dialog") event.target.closest("dialog").close();
   if (action === "clear-filters") resetFilters();
   if (action === "sample-mode") {
+    state.requestId += 1;
     state.apiKey = "";
     state.mode = "sample";
     state.feed = "trending";
+    state.trendingIsLive = false;
     state.movies = [...sampleMovies];
+    state.trendingMovies = sampleMovies.filter((movie) => movie.shelves.includes("starting"));
     state.featuredMovie = sampleMovies[0];
     let storageError = false;
     try {
@@ -845,15 +897,19 @@ document.querySelector("#settings-form").addEventListener("submit", async (event
     return;
   }
   state.apiKey = apiKey;
+  let storageError = false;
   try {
     localStorage.setItem(STORAGE_KEYS.apiKey, apiKey);
   } catch {
-    showToast("The key cannot be saved in this browser; it will be used until this page is closed.");
+    storageError = true;
   }
   state.feed = "trending";
-  state.filters = { query: "", region: "all", language: "all", genre: "all" };
+  setFilters({ query: "", region: "all", language: "all", genre: "all" });
   ui.settings.close();
-  await fetchMovies();
+  const connected = await fetchMovies();
+  if (storageError) showToast(connected
+    ? "TMDB is connected for this page, but your browser couldn't save the key."
+    : "The key couldn't be saved and TMDB could not be reached. Check the key and network.");
 });
 
 ui.query.addEventListener("input", () => {
