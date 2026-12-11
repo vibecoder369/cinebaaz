@@ -1,13 +1,30 @@
+
+const TMDB_API_KEY = "0b3fbc16470922316635300ad05b512f";
+
 const STORAGE_KEYS = {
   watchlist: "cinescope-watchlist",
   watchlistMovies: "cinescope-watchlist-movies",
-  apiKey: "cinescope-tmdb-key",
 };
+
+const resolvedApiKey =
+  TMDB_API_KEY && TMDB_API_KEY !== "0b3fbc16470922316635300ad05b512f"
+    ? TMDB_API_KEY.trim()
+    : "";
 
 const tmdbImage = (path, size = "w500") =>
   path ? `https://image.tmdb.org/t/p/${size}${path.startsWith("/") ? "" : "/"}${path}` : "";
 const tmdbMovieUrl = (id) => `https://www.themoviedb.org/movie/${id}`;
-const tmdbImagePath = (path) => path ? `/${path}` : "";
+
+function sanitizeCssUrl(url) {
+  if (!url) return "";
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (!["http:", "https:"].includes(parsed.protocol)) return "";
+    return parsed.href.replace(/["'()\\]/g, "\\$&");
+  } catch {
+    return "";
+  }
+}
 
 // The sample catalogue is hand-curated; ratings and popularity are intentionally omitted.
 const sampleMovies = [
@@ -275,11 +292,12 @@ const state = {
   filters: { query: "", region: "all", language: "all", genre: "all" },
   watchlist: loadStoredArray(STORAGE_KEYS.watchlist),
   watchlistMovies: loadStoredObject(STORAGE_KEYS.watchlistMovies),
-  apiKey: loadStoredValue(STORAGE_KEYS.apiKey),
+  apiKey: resolvedApiKey,
   genreMap: new Map(),
   searchTimer: 0,
   requestId: 0,
   activeDetail: null,
+  lastTrigger: null,
 };
 
 const ui = {
@@ -302,7 +320,6 @@ const ui = {
   language: document.querySelector("#language-filter"),
   genre: document.querySelector("#genre-filter"),
   detail: document.querySelector("#detail-dialog"),
-  settings: document.querySelector("#settings-dialog"),
   toast: document.querySelector("#toast"),
   nav: document.querySelector("#main-nav"),
 };
@@ -322,14 +339,6 @@ function loadStoredObject(key) {
     return value && typeof value === "object" && !Array.isArray(value) ? value : {};
   } catch {
     return {};
-  }
-}
-
-function loadStoredValue(key) {
-  try {
-    return localStorage.getItem(key) || "";
-  } catch {
-    return "";
   }
 }
 
@@ -427,7 +436,7 @@ function renderRail(elementId, movies, variant = "poster") {
 
 function renderHero() {
   const movie = state.featuredMovie || sampleMovies[0];
-  const backdrop = movieBackdrop(movie);
+  const backdrop = sanitizeCssUrl(movieBackdrop(movie));
   ui.heroArt.style.backgroundImage = backdrop ? `url("${backdrop}")` : "";
   ui.heroArt.setAttribute("aria-label", `${movie.title} featured film backdrop`);
   ui.heroTitle.textContent = movie.title;
@@ -443,12 +452,12 @@ function renderHero() {
     ? (state.filters.query && !state.trendingIsLive
       ? "TMDB · SEARCH RESULT"
       : `TMDB · LIVE ${state.feed === "popular" ? "POPULAR" : "WEEKLY"} LIST`)
-    : "CINESCOPE PICK · SAMPLE CATALOGUE";
+    : "CINESCOPE PICK · CURATED CATALOGUE";
   ui.heroSource.textContent = liveFeature
     ? (state.filters.query && !state.trendingIsLive
       ? "Live search selection · TMDB"
       : `Live ${state.feed === "popular" ? "popular" : "weekly"} selection · TMDB`)
-    : "Editorial selection · No live scores in sample mode";
+    : "Editorial selection";
   ui.heroWatchlist.textContent = isSaved(movie) ? "Remove from watchlist" : "Add to watchlist";
 }
 
@@ -469,10 +478,12 @@ function renderWeeklyShelf() {
     : "A good place to <em>start.</em>";
   document.querySelector("#weekly-description").textContent = liveFeed
     ? (state.feed === "popular" ? "TMDB's current popular-movie list." : "Current weekly trends, supplied by TMDB.")
-    : "A considered selection from the sample catalogue; not a live popularity ranking.";
+    : "A considered selection from the CineScope catalogue.";
   renderRail("weekly-rail", state.trendingMovies);
   document.querySelectorAll("[data-feed]").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.feed === state.feed);
+    const active = button.dataset.feed === state.feed;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
     button.disabled = !state.apiKey;
   });
 }
@@ -488,7 +499,7 @@ function renderLibrary() {
       ? "Live TMDB search results"
       : `Live TMDB ${state.feed === "popular" ? "popular" : "weekly"} list`;
   } else {
-    ui.libraryMode.textContent = "Sample catalogue · editorial selections · no live trend claims";
+    ui.libraryMode.textContent = "Editorial catalogue · curated selections";
   }
 }
 
@@ -566,12 +577,12 @@ function renderDetailFacts(movie) {
 
 function renderSimilar(movie) {
   const ids = movie.similar || [];
-  const similar = ids.map((id) => sampleMovies.find((item) => item.id === id)).filter(Boolean);
+  const similar = ids.map((id) => getMovie(id)).filter(Boolean);
   const section = document.querySelector("#similar-films");
   const list = document.querySelector("#similar-list");
   section.hidden = similar.length === 0;
   list.innerHTML = similar.map((item) =>
-    `<button type="button" class="similar-link" data-similar-id="${item.id}">${escapeHTML(item.title)} <span aria-hidden="true">↗</span></button>`,
+    `<button type="button" class="similar-link" data-similar-id="${escapeHTML(item.id)}">${escapeHTML(item.title)} <span aria-hidden="true">↗</span></button>`,
   ).join("");
 }
 
@@ -600,7 +611,7 @@ function renderDetails(movie) {
   const poster = document.querySelector("#detail-poster");
   const posterUrl = moviePoster(movie);
   poster.innerHTML = `<span class="artwork-fallback">${escapeHTML(movie.title)}</span>${posterUrl ? `<img src="${escapeHTML(posterUrl)}" alt="Poster artwork for ${escapeHTML(movie.title)}" data-artwork>` : ""}`;
-  const backdrop = movieBackdrop(movie);
+  const backdrop = sanitizeCssUrl(movieBackdrop(movie));
   document.querySelector("#detail-cover").style.backgroundImage = backdrop
     ? `linear-gradient(0deg, #111319 0%, rgba(17,19,25,.05) 72%), url("${backdrop}")`
     : "linear-gradient(135deg,#24232a,#0b0c10)";
@@ -644,11 +655,20 @@ async function fetchMovieDetails(movie) {
       fetch(`${base}?${key}`),
       fetch(`${base}/credits?${key}`),
       fetch(`${base}/videos?${key}`),
+      fetch(`${base}/recommendations?${key}`),
     ]);
-    const failed = responses.find((response) => !response.ok);
+    const failed = responses.slice(0, 3).find((response) => !response.ok);
     if (failed) throw new Error(`TMDB detail request failed (${failed.status}).`);
-    const [details, credits, videos] = await Promise.all(responses.map((response) => response.json()));
+    const [details, credits, videos, recommendations] = await Promise.all(
+      responses.map((response) => (response.ok ? response.json() : Promise.resolve({ results: [] }))),
+    );
     const trailer = findOfficialTrailer(videos.results);
+    const recMovies = (recommendations.results || []).slice(0, 3).map(normalizeTMDBMovie);
+    recMovies.forEach((rec) => {
+      if (!state.movies.some((m) => String(m.id) === String(rec.id))) {
+        state.movies.push(rec);
+      }
+    });
     const updated = {
       ...movie,
       title: details.title || movie.title,
@@ -670,7 +690,8 @@ async function fetchMovieDetails(movie) {
       sourceUrl: tmdbMovieUrl(details.id),
       origin: details.production_countries?.length
         ? (details.production_countries.some((country) => country.iso_3166_1 === "IN") ? "India" : "International")
-        : "",
+        : (details.original_language && ["hi", "ta", "te", "ml", "kn"].includes(details.original_language) ? "India" : "International"),
+      similar: recMovies.length ? recMovies.map((rec) => rec.id) : (movie.similar || []),
       isLive: true,
     };
     if (state.watchlist.includes(String(movie.id))) {
@@ -686,11 +707,19 @@ async function fetchMovieDetails(movie) {
   }
 }
 
-function openDetails(movie) {
+function openDetails(movie, triggerElement = document.activeElement) {
   if (!movie) return;
+  state.lastTrigger = triggerElement instanceof HTMLElement ? triggerElement : null;
   renderDetails(movie);
   if (!ui.detail.open) ui.detail.showModal();
   fetchMovieDetails(movie);
+}
+
+function closeDetailsDialog() {
+  if (ui.detail.open) ui.detail.close();
+  if (state.lastTrigger && typeof state.lastTrigger.focus === "function") {
+    state.lastTrigger.focus();
+  }
 }
 
 function languageName(code) {
@@ -704,6 +733,11 @@ function languageName(code) {
 
 function normalizeTMDBMovie(movie) {
   const countries = movie.origin_country || [];
+  const langCode = movie.original_language || "";
+  const isIndianByLang = ["hi", "ta", "te", "ml", "kn"].includes(langCode);
+  const origin = countries.length
+    ? (countries.includes("IN") ? "India" : "International")
+    : (isIndianByLang ? "India" : "International");
   return {
     id: movie.id,
     tmdbId: movie.id,
@@ -713,12 +747,12 @@ function normalizeTMDBMovie(movie) {
     releaseDate: movie.release_date || "",
     runtime: null,
     genres: (movie.genre_ids || []).map((id) => state.genreMap.get(id)).filter(Boolean),
-    language: languageName(movie.original_language),
-    languageCode: movie.original_language || "",
+    language: languageName(langCode),
+    languageCode: langCode,
     countries: countries.map(countryName).filter(Boolean),
-    origin: countries.length ? (countries.includes("IN") ? "India" : "International") : "",
-    posterPath: tmdbImagePath(movie.poster_path),
-    backdropPath: tmdbImagePath(movie.backdrop_path),
+    origin,
+    posterPath: movie.poster_path ? `/${movie.poster_path.replace(/^\//, "")}` : "",
+    backdropPath: movie.backdrop_path ? `/${movie.backdrop_path.replace(/^\//, "")}` : "",
     overview: movie.overview || "",
     rating: Number.isFinite(movie.vote_average) ? movie.vote_average : null,
     ratingCount: movie.vote_count || 0,
@@ -736,7 +770,7 @@ function countryName(code) {
     CA: "Canada", AU: "Australia", JP: "Japan", FR: "France", DE: "Germany",
     ES: "Spain", IT: "Italy", MX: "Mexico",
   };
-  return countryNames[code] || "";
+  return countryNames[code] || code || "";
 }
 
 async function fetchMovies(query = "") {
@@ -756,10 +790,10 @@ async function fetchMovies(query = "") {
       fetch(url),
       fetch(`https://api.themoviedb.org/3/genre/movie/list?api_key=${encodeURIComponent(state.apiKey)}`),
     ]);
-    if (!movieResponse.ok) throw new Error(`TMDB request failed (${movieResponse.status}). Check the API key and network connection.`);
+    if (!movieResponse.ok) throw new Error(`TMDB request failed (${movieResponse.status}). Check TMDB_API_KEY in app.js.`);
     if (!genreResponse.ok) throw new Error(`TMDB genre request failed (${genreResponse.status}).`);
     const [movieData, genreData] = await Promise.all([movieResponse.json(), genreResponse.json()]);
-    if (requestId !== state.requestId) return;
+    if (requestId !== state.requestId) return false;
     state.genreMap = new Map((genreData.genres || []).map((genre) => [genre.id, genre.name]));
     const liveMovies = (movieData.results || []).filter((movie) => movie.media_type !== "person").map(normalizeTMDBMovie);
     state.movies = liveMovies;
@@ -782,7 +816,7 @@ async function fetchMovies(query = "") {
     state.mode = "sample";
     state.trendingIsLive = false;
     render();
-    showToast(`${error.message} Returning to the sample catalogue.`);
+    showToast(`${error.message} Showing curated catalogue.`);
     return false;
   }
 }
@@ -798,7 +832,7 @@ function setFilters({ query = state.filters.query, region = state.filters.region
 
 function resetFilters() {
   setFilters({ query: "", region: "all", language: "all", genre: "all" });
-  if (state.apiKey && state.mode === "live") fetchMovies();
+  if (state.apiKey) fetchMovies();
 }
 
 function selectIndianLanguage(language) {
@@ -808,7 +842,8 @@ function selectIndianLanguage(language) {
 
 function closeMobileNav() {
   ui.nav.classList.remove("is-open");
-  document.querySelector("[data-action='menu']").setAttribute("aria-expanded", "false");
+  const menuBtn = document.querySelector("[data-action='menu']");
+  if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
 }
 
 document.addEventListener("click", (event) => {
@@ -820,12 +855,12 @@ document.addEventListener("click", (event) => {
   }
   const similarButton = event.target.closest("[data-similar-id]");
   if (similarButton) {
-    openDetails(sampleMovies.find((movie) => movie.id === Number(similarButton.dataset.similarId)));
+    openDetails(getMovie(similarButton.dataset.similarId), similarButton);
     return;
   }
   const movieCard = event.target.closest("[data-movie-id]");
   if (movieCard) {
-    openDetails(getMovie(movieCard.dataset.movieId));
+    openDetails(getMovie(movieCard.dataset.movieId), movieCard);
     return;
   }
   const languageButton = event.target.closest("[data-language]");
@@ -841,13 +876,13 @@ document.addEventListener("click", (event) => {
   }
   const scrollButton = event.target.closest("[data-scroll]");
   if (scrollButton) {
-    document.getElementById(scrollButton.dataset.scroll).scrollBy({ left: 620, behavior: "smooth" });
+    document.getElementById(scrollButton.dataset.scroll)?.scrollBy({ left: 620, behavior: "smooth" });
     return;
   }
   const feedButton = event.target.closest("[data-feed]");
   if (feedButton) {
     if (!state.apiKey) {
-      showToast("Connect a TMDB API key to view live weekly and popular lists.");
+      showToast("Set TMDB_API_KEY in app.js to view live weekly and popular lists.");
       return;
     }
     state.feed = feedButton.dataset.feed;
@@ -858,63 +893,25 @@ document.addEventListener("click", (event) => {
   }
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
-  if (action === "hero-details") openDetails(state.featuredMovie);
+  if (action === "hero-details") openDetails(state.featuredMovie, event.target.closest("[data-action]"));
   if (action === "hero-watchlist") toggleWatchlist(state.featuredMovie?.id);
-  if (action === "settings") {
-    closeMobileNav();
-    document.querySelector("#api-key-input").value = state.apiKey;
-    ui.settings.showModal();
-  }
-  if (action === "close-dialog") event.target.closest("dialog").close();
+  if (action === "close-dialog") closeDetailsDialog();
   if (action === "clear-filters") resetFilters();
-  if (action === "sample-mode") {
-    state.requestId += 1;
-    state.apiKey = "";
-    state.mode = "sample";
-    state.feed = "trending";
-    state.trendingIsLive = false;
-    state.movies = [...sampleMovies];
-    state.trendingMovies = sampleMovies.filter((movie) => movie.shelves.includes("starting"));
-    state.featuredMovie = sampleMovies[0];
-    let storageError = false;
-    try {
-      localStorage.removeItem(STORAGE_KEYS.apiKey);
-    } catch {
-      storageError = true;
-    }
-    ui.settings.close();
-    render();
-    showToast(storageError
-      ? "Showing the sample catalogue, but the saved API key could not be cleared."
-      : "Showing the sample catalogue. No live scores or trends are shown.");
-  }
   if (action === "menu") {
     const isOpen = ui.nav.classList.toggle("is-open");
-    event.currentTarget.setAttribute("aria-expanded", String(isOpen));
+    event.target.closest("[data-action='menu']")?.setAttribute("aria-expanded", String(isOpen));
   }
 });
 
-document.querySelector("#settings-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const apiKey = document.querySelector("#api-key-input").value.trim();
-  if (!apiKey) {
-    showToast("Enter an API key, or continue with the sample catalogue.");
-    return;
+// Close detail dialog when clicking on its backdrop
+ui.detail.addEventListener("click", (event) => {
+  if (event.target === ui.detail) closeDetailsDialog();
+});
+
+ui.detail.addEventListener("close", () => {
+  if (state.lastTrigger && typeof state.lastTrigger.focus === "function") {
+    state.lastTrigger.focus();
   }
-  state.apiKey = apiKey;
-  let storageError = false;
-  try {
-    localStorage.setItem(STORAGE_KEYS.apiKey, apiKey);
-  } catch {
-    storageError = true;
-  }
-  state.feed = "trending";
-  setFilters({ query: "", region: "all", language: "all", genre: "all" });
-  ui.settings.close();
-  const connected = await fetchMovies();
-  if (storageError) showToast(connected
-    ? "TMDB is connected for this page, but your browser couldn't save the key."
-    : "The key couldn't be saved and TMDB could not be reached. Check the key and network.");
 });
 
 ui.query.addEventListener("input", () => {
@@ -931,6 +928,7 @@ ui.query.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     ui.query.value = "";
     setFilters({ query: "" });
+    if (state.apiKey) fetchMovies();
   }
 });
 
@@ -942,15 +940,16 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     ui.query.focus();
+    return;
   }
-  if (event.key === "Escape") closeMobileNav();
-});
-
-document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !ui.detail.open) {
+    closeMobileNav();
+    return;
+  }
   const card = event.target.closest?.("[data-movie-id]");
-  if (card && (event.key === "Enter" || event.key === " ")) {
+  if (card && (event.key === "Enter" || event.key === " ") && !event.target.closest("button")) {
     event.preventDefault();
-    openDetails(getMovie(card.dataset.movieId));
+    openDetails(getMovie(card.dataset.movieId), card);
   }
 });
 
