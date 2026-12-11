@@ -374,7 +374,7 @@ function getVisibleMovies(list = state.movies) {
   return list.filter((movie) => {
     const searchText = [
       movie.title, movie.originalTitle, movie.year, movie.genres?.join(" "),
-      movie.language, movie.countries?.join(" "), movie.overview,
+      movie.releaseDate, movie.language, movie.countries?.join(" "), movie.overview,
     ].join(" ").toLocaleLowerCase();
     return (!needle || searchText.includes(needle))
       && (region === "all" || (region === "india" ? movie.origin === "India" : movie.origin === "International"))
@@ -550,8 +550,11 @@ function setOptionalDetail(id, value) {
 }
 
 function renderDetailFacts(movie) {
+  const releaseValue = movie.releaseDate
+    ? new Date(`${movie.releaseDate}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })
+    : movie.year;
   const facts = [
-    ["Release year", movie.year],
+    [movie.releaseDate ? "Release date" : "Release year", releaseValue],
     ["Runtime", movie.runtime ? `${movie.runtime} min` : ""],
     ["Original language", movie.language],
     ["Country", movie.countries?.join(", ")],
@@ -651,6 +654,7 @@ async function fetchMovieDetails(movie) {
       title: details.title || movie.title,
       originalTitle: details.original_title || movie.originalTitle,
       year: (details.release_date || "").slice(0, 4) || movie.year,
+      releaseDate: details.release_date || "",
       runtime: details.runtime || null,
       genres: (details.genres || []).map((genre) => genre.name),
       language: languageName(details.original_language) || movie.language,
@@ -706,6 +710,7 @@ function normalizeTMDBMovie(movie) {
     title: movie.title || movie.name || "",
     originalTitle: movie.original_title || "",
     year: (movie.release_date || "").slice(0, 4),
+    releaseDate: movie.release_date || "",
     runtime: null,
     genres: (movie.genre_ids || []).map((id) => state.genreMap.get(id)).filter(Boolean),
     language: languageName(movie.original_language),
